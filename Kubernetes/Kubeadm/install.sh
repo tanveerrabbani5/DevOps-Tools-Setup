@@ -14,10 +14,10 @@ YELLOW='\033[1;33m'
 NC='\033[0m'
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+KUBERNETES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-SNAPSHOT_DIR="$PROJECT_DIR/monitoring/snapshots"
-REPORT_DIR="$PROJECT_DIR/reports"
+SNAPSHOT_DIR="$KUBERNETES_DIR/monitoring/snapshots"
+REPORT_DIR="$KUBERNETES_DIR/reports"
 
 INSTALL_SNAPSHOT="$SNAPSHOT_DIR/kubeadm-installation.txt"
 RUNTIME_SNAPSHOT="$SNAPSHOT_DIR/container-runtimes.txt"
