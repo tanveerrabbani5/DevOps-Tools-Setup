@@ -116,13 +116,14 @@ except Exception:
 
     # A node's podCIDR is a subnet carved out of the cluster-wide Pod CIDR.
     # Do not compare it for equality with the cluster-wide CIDR.
-    printf '%s' "$nodes_json" | python3 - "$POD_CIDR" <<'PY'
+    NODES_JSON="$nodes_json" python3 - "$POD_CIDR" <<'PY'
 import ipaddress
 import json
+import os
 import sys
 
 cluster = ipaddress.ip_network(sys.argv[1], strict=True)
-nodes = json.load(sys.stdin)["items"]
+nodes = json.loads(os.environ["NODES_JSON"])["items"]
 allocated = []
 
 for node in nodes:
