@@ -334,7 +334,10 @@ if section not in content:
     content += f"\n{section}\n    SystemdCgroup = true\n"
 else:
     lines = content.splitlines()
-    start = lines.index(section)
+    start = next(
+    index for index, line in enumerate(lines)
+    if line.strip() == section
+)
     end = start + 1
 
     while end < len(lines):
