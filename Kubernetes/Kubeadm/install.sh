@@ -303,7 +303,7 @@ version_text = sys.argv[1]
 config_path = Path("/etc/containerd/config.toml")
 content = config_path.read_text(encoding="utf-8")
 
-match = re.search(r"\bcontainerd\s+(\d+)\.", version_text)
+match = re.search(r"\b(\d+)\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\b", version_text)
 
 if not match:
     raise SystemExit("Unable to identify containerd major version.")
