@@ -19,7 +19,7 @@ error() {
 }
 
 # Check root permission
-if [[ "$EUID" -ne 0 ]]; then
+if [[ "$(id -u)" -ne 0 ]]; then
     error "Run this script with sudo."
 fi
 
