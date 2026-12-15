@@ -1,0 +1,217 @@
+Jenkins LTS Upgrade Guide
+> User Documentation Home
+User Handbook
+User Handbook Overview
+Installing Jenkins
+Upgrading Jenkins
+Platform Information
+Using Jenkins
+Pipeline
+Managing Jenkins
+Securing Jenkins
+System Administration
+Scaling Jenkins
+Troubleshooting Jenkins
+Blue Ocean
+Glossary
+Tutorials
+Guided Tour
+Jenkins Pipeline
+Using Build Tools
+Resources
+Pipeline Syntax reference
+Pipeline Steps reference
+LTS Upgrade guides
+Jenkins LTS Upgrade Guide
+This section highlights important changes for administrators upgrading
+Jenkins LTS.
+Each section covers the upgrade from the previous LTS release, sections on versions x.y.1 cover the upgrade from the last release of the previous LTS line. if you are skipping LTS releases when upgrading, it is recommended to read the sections for all releases in between.
+Upgrading to Jenkins 2.580.x
+Upgrading to Jenkins 2.580.3
+Upgrading to Jenkins 2.580.2
+Upgrading to Jenkins 2.580.1
+Upgrading to Jenkins 2.568.x
+Upgrading to Jenkins 2.568.3
+Upgrading to Jenkins 2.568.2
+Upgrading to Jenkins 2.568.1
+Upgrading to Jenkins 2.555.x
+Upgrading to Jenkins 2.555.3
+Upgrading to Jenkins 2.555.2
+Upgrading to Jenkins 2.555.1
+Upgrading to Jenkins 2.541.x
+Upgrading to Jenkins 2.541.3
+Upgrading to Jenkins 2.541.2
+Upgrading to Jenkins 2.541.1
+Upgrading to Jenkins 2.528.x
+Upgrading to Jenkins 2.528.3
+Upgrading to Jenkins 2.528.2
+Upgrading to Jenkins 2.528.1
+Upgrading to Jenkins 2.516.x
+Upgrading to Jenkins 2.516.3
+Upgrading to Jenkins 2.516.2
+Upgrading to Jenkins 2.516.1
+Upgrading to Jenkins 2.504.x
+Upgrading to Jenkins 2.504.3
+Upgrading to Jenkins 2.504.2
+Upgrading to Jenkins 2.504.1
+Upgrading to Jenkins 2.492.x
+Upgrading to Jenkins 2.492.3
+Upgrading to Jenkins 2.492.2
+Upgrading to Jenkins 2.492.1
+Upgrading to Jenkins 2.479.x
+Upgrading to Jenkins 2.479.3
+Upgrading to Jenkins 2.479.2
+Upgrading to Jenkins 2.479.1
+Upgrading to Jenkins 2.462.x
+Upgrading to Jenkins 2.462.3
+Upgrading to Jenkins 2.462.2
+Upgrading to Jenkins 2.462.1
+Upgrading to Jenkins 2.452.x
+Upgrading to Jenkins 2.452.4
+Upgrading to Jenkins 2.452.3
+Upgrading to Jenkins 2.452.2
+Upgrading to Jenkins 2.452.1
+Upgrading to Jenkins 2.440.x
+Upgrading to Jenkins 2.440.3
+Upgrading to Jenkins 2.440.2
+Upgrading to Jenkins 2.440.1
+Upgrading to Jenkins 2.426.x
+Upgrading to Jenkins 2.426.3
+Upgrading to Jenkins 2.426.2
+Upgrading to Jenkins 2.426.1
+Upgrading to Jenkins 2.414.x
+Upgrading to Jenkins 2.414.3
+Upgrading to Jenkins 2.414.2
+Upgrading to Jenkins 2.414.1
+Upgrading to Jenkins 2.401.x
+Upgrading to Jenkins 2.401.3
+Upgrading to Jenkins 2.401.2
+Upgrading to Jenkins 2.401.1
+Upgrading to Jenkins 2.387.x
+Upgrading to Jenkins 2.387.3
+Upgrading to Jenkins 2.387.2
+Upgrading to Jenkins 2.387.1
+Upgrading to Jenkins 2.375.x
+Upgrading to Jenkins 2.375.4
+Upgrading to Jenkins 2.375.3
+Upgrading to Jenkins 2.375.2
+Upgrading to Jenkins 2.375.1
+Upgrading to Jenkins 2.361.x
+Upgrading to Jenkins 2.361.4
+Upgrading to Jenkins 2.361.3
+Upgrading to Jenkins 2.361.2
+Upgrading to Jenkins 2.361.1
+Upgrading to Jenkins 2.346.x
+Upgrading to Jenkins 2.346.3
+Upgrading to Jenkins 2.346.2
+Upgrading to Jenkins 2.346.1
+Upgrading to Jenkins 2.332.x
+Upgrading to Jenkins 2.332.4
+Upgrading to Jenkins 2.332.3
+Upgrading to Jenkins 2.332.2
+Upgrading to Jenkins 2.332.1
+Upgrading to Jenkins 2.319.x
+Upgrading to Jenkins 2.319.3
+Upgrading to Jenkins 2.319.2
+Upgrading to Jenkins 2.319.1
+Upgrading to Jenkins 2.303.x
+Upgrading to Jenkins 2.303.3
+Upgrading to Jenkins 2.303.2
+Upgrading to Jenkins 2.303.1
+Upgrading to Jenkins 2.289.x
+Upgrading to Jenkins 2.289.3
+Upgrading to Jenkins 2.289.2
+Upgrading to Jenkins 2.289.1
+Upgrading to Jenkins 2.277.x
+Upgrading to Jenkins 2.277.4
+Upgrading to Jenkins 2.277.3
+Upgrading to Jenkins 2.277.2
+Upgrading to Jenkins 2.277.1
+Upgrading to Jenkins 2.263.x
+Upgrading to Jenkins 2.263.4
+Upgrading to Jenkins 2.263.3
+Upgrading to Jenkins 2.263.2
+Upgrading to Jenkins 2.263.1
+Upgrading to Jenkins 2.249.x
+Upgrading to Jenkins 2.249.3
+Upgrading to Jenkins 2.249.2
+Upgrading to Jenkins 2.249.1
+Upgrading to Jenkins 2.235.x
+Upgrading to Jenkins 2.235.5
+Upgrading to Jenkins 2.235.4
+Upgrading to Jenkins 2.235.3
+Upgrading to Jenkins 2.235.2
+Upgrading to Jenkins 2.235.1
+Upgrading to Jenkins 2.222.x
+Upgrading to Jenkins 2.222.4
+Upgrading to Jenkins 2.222.3
+Upgrading to Jenkins 2.222.2
+Upgrading to Jenkins 2.222.1
+Upgrading to Jenkins 2.204.x
+Upgrading to Jenkins 2.204.6
+Upgrading to Jenkins 2.204.5
+Upgrading to Jenkins 2.204.4
+Upgrading to Jenkins 2.204.3
+Upgrading to Jenkins 2.204.2
+Upgrading to Jenkins 2.204.1
+Upgrading to Jenkins 2.190.x
+Upgrading to Jenkins 2.190.3
+Upgrading to Jenkins 2.190.2
+Upgrading to Jenkins 2.190.1
+Upgrading to Jenkins 2.176.x
+Upgrading to Jenkins 2.176.4
+Upgrading to Jenkins 2.176.3
+Upgrading to Jenkins 2.176.2
+Upgrading to Jenkins 2.176.1
+Upgrading to Jenkins 2.164.x
+Upgrading to Jenkins 2.164.3
+Upgrading to Jenkins 2.164.2
+Upgrading to Jenkins 2.164.1
+Upgrading to Jenkins 2.150.x
+Upgrading to Jenkins 2.150.3
+Upgrading to Jenkins 2.150.2
+Upgrading to Jenkins 2.150.1
+Upgrading to Jenkins 2.138.x
+Upgrading to Jenkins 2.138.4
+Upgrading to Jenkins 2.138.3
+Upgrading to Jenkins 2.138.2
+Upgrading to Jenkins 2.138.1
+Upgrading to Jenkins 2.121.x
+Upgrading to Jenkins 2.121.3
+Upgrading to Jenkins 2.121.2
+Upgrading to Jenkins 2.121.1
+Upgrading to Jenkins 2.107.x
+Upgrading to Jenkins 2.107.3
+Upgrading to Jenkins 2.107.2
+Upgrading to Jenkins 2.107.1
+Upgrading to Jenkins 2.89.x
+Upgrading to Jenkins 2.89.4
+Upgrading to Jenkins 2.89.3
+Upgrading to Jenkins 2.89.2
+Upgrading to Jenkins 2.89.1
+Upgrading to Jenkins 2.73.x
+Upgrading to Jenkins 2.73.3
+Upgrading to Jenkins 2.73.2
+Upgrading to Jenkins 2.73.1
+Upgrading to Jenkins 2.60.x
+Upgrading to Jenkins 2.60.3
+Upgrading to Jenkins 2.60.2
+Upgrading to Jenkins 2.60.1
+Upgrading to Jenkins 2.46.x
+Upgrading to Jenkins 2.46.3
+Upgrading to Jenkins 2.46.2
+Upgrading to Jenkins 2.46.1
+Upgrading to Jenkins 2.32.x
+Upgrading to Jenkins 2.32.3
+Upgrading to Jenkins 2.32.2
+Upgrading to Jenkins 2.32.1
+Upgrading to Jenkins 2.19.x
+Upgrading to Jenkins 2.19.4
+Upgrading to Jenkins 2.19.3
+Upgrading to Jenkins 2.19.2
+Upgrading to Jenkins 2.19.1
+Upgrading to Jenkins 2.7.x
+Upgrading to Jenkins 2.7.4
+Upgrading to Jenkins 2.7.3
+Upgrading to Jenkins 2.7.2
+Upgrading to Jenkins 2.7.1

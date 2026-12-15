@@ -1,0 +1,75 @@
+
+name: Jenkins Daily Documentation Monitor
+
+on:
+  schedule:
+    # Every day at 08:00 AM India Standard Time (UTC 02:30)
+    - cron: "30 2 * * *"
+
+  # Allow manual execution
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jenkins-documentation-monitor
+  cancel-in-progress: false
+
+jobs:
+  documentation-monitor:
+
+    name: Check Official Jenkins Documentation
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 10
+
+    steps:
+
+      # ------------------------------------------------------
+      # 1. Checkout repository
+      # ------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ------------------------------------------------------
+      # 2. Check Python availability
+      # ------------------------------------------------------
+
+      - name: Check Python
+        run: python3 --version
+
+      # ------------------------------------------------------
+      # 3. Run Jenkins documentation monitoring
+      # ------------------------------------------------------
+
+      - name: Fetch and compare official documentation
+        run: |
+          python3 Jenkins/monitoring/check-jenkins-docs.py
+
+      # ------------------------------------------------------
+      # 4. Commit snapshots and reports
+      # ------------------------------------------------------
+
+      - name: Commit monitoring results
+        run: |
+
+          git config user.name "github-actions[bot]"
+
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add Jenkins/monitoring/snapshots/
+          git add Jenkins/reports/
+
+          if git diff --cached --quiet; then
+            echo "No monitoring files changed."
+            exit 0
+          fi
+
+          git commit -m \
+            "chore(jenkins): update documentation monitoring report"
+
+          git push
