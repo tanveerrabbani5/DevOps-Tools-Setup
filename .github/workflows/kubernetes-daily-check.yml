@@ -1,0 +1,45 @@
+
+name: Kubernetes Documentation Daily Check
+
+on:
+  schedule:
+    - cron: "30 2 * * *" # Every day at 8:00 AM IST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kubernetes-documentation-check
+  cancel-in-progress: false
+
+jobs:
+  documentation-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Check Kubernetes documentation
+        run: python3 Kubernetes/monitoring/check-kubernetes-docs.py
+
+      - name: Commit documentation updates
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add Kubernetes/monitoring/snapshots/
+          git add Kubernetes/reports/
+
+          if git diff --cached --quiet; then
+            echo "No Kubernetes documentation changes detected."
+          else
+            git commit -m "chore: update Kubernetes documentation snapshots"
+            git push
+          fi
