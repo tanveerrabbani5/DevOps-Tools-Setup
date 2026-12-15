@@ -46,7 +46,7 @@ JAVA_PACKAGE=""
 
 for package in openjdk-21-jre openjdk-25-jre; do
     candidate=$(apt-cache policy "$package" |
-        awk '/Candidate:/ {print $2; exit}')
+        awk '/Candidate:/ {print $2}')
 
     if [[ -n "$candidate" && "$candidate" != "(none)" ]]; then
         JAVA_PACKAGE="$package"
