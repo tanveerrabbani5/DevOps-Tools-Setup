@@ -75,12 +75,11 @@ configure_containerd() {
 
     log_info "Setting SystemdCgroup in the existing runtime options table..."
 
-    # Edit the existing TOML key inside the exact runtime table. Do not append
-    # a duplicate TOML table. tomllib then validates syntax and uniqueness.
+    # Update the existing TOML key in-place. Never append a second table.
+    # The edit uses Python's standard library only (no tomllib/tomli dependency).
     python3 - "$CONTAINERD_CONFIG" "$config_version" "$plugin_prefix" <<'PY'
 import re
 import sys
-import tomllib
 from pathlib import Path
 
 config_path = Path(sys.argv[1])
@@ -88,15 +87,14 @@ expected_version = int(sys.argv[2])
 section_name = sys.argv[3]
 text = config_path.read_text()
 
-# Header matching allows either quoted or unquoted plugin table keys while
-# requiring the exact semantic table path for the selected containerd major.
 header_re = re.compile(r"(?m)^\s*\[(?P<header>[^\[\]\n]+)\]\s*(?:#.*)?$")
-matches = []
 
-def normalize_header(value: str) -> str:
-    # Extract bare/double-quoted/single-quoted TOML key components.
+def normalize_header(value):
+    """Normalize bare, single-quoted, and double-quoted TOML key components."""
     parts = []
-    token_re = re.compile(r"""\s*(?:\.\s*)?(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))""")
+    token_re = re.compile(
+        r"""\s*(?:\.\s*)?(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))"""
+    )
     pos = 0
     while pos < len(value):
         match = token_re.match(value, pos)
@@ -106,28 +104,31 @@ def normalize_header(value: str) -> str:
         pos = match.end()
     return tuple(parts)
 
-expected_parts = normalize_header(section_name)
+try:
+    expected_parts = normalize_header(section_name)
+    matching_tables = []
 
-for match in header_re.finditer(text):
-    try:
-        actual_parts = normalize_header(match.group("header"))
-    except ValueError:
-        continue
-    if actual_parts == expected_parts:
-        matches.append(match)
+    for match in header_re.finditer(text):
+        if normalize_header(match.group("header")) == expected_parts:
+            matching_tables.append(match)
 
-if len(matches) != 1:
+except ValueError as exc:
+    raise SystemExit(str(exc))
+
+if len(matching_tables) != 1:
     raise SystemExit(
         f"Expected exactly one runtime options table {section_name!r}; "
-        f"found {len(matches)}. Refusing to create or append a duplicate table."
+        f"found {len(matching_tables)}. Refusing to create a duplicate table."
     )
 
-table = matches[0]
+table = matching_tables[0]
 next_table = header_re.search(text, table.end())
 table_end = next_table.start() if next_table else len(text)
 body = text[table.end():table_end]
 
-key_re = re.compile(r"(?m)^(?P<indent>[ \t]*)SystemdCgroup[ \t]*=[^\n]*(?:\n|$)")
+key_re = re.compile(
+    r"(?m)^(?P<indent>[ \t]*)SystemdCgroup[ \t]*=[^\n]*(?:\n|$)"
+)
 key_matches = list(key_re.finditer(body))
 
 if len(key_matches) > 1:
@@ -142,41 +143,55 @@ else:
 
 text = text[:table.end()] + body + text[table_end:]
 
-# Ensure containerd's expected config schema version is explicitly correct.
 version_re = re.compile(r"(?m)^version\s*=\s*\d+\s*(?:#.*)?$")
-versions = list(version_re.finditer(text))
-if len(versions) != 1:
-    raise SystemExit(f"Expected exactly one top-level version setting; found {len(versions)}.")
-vm = versions[0]
-text = text[:vm.start()] + f"version = {expected_version}" + text[vm.end():]
+version_matches = list(version_re.finditer(text))
 
-# Parse the complete TOML document. This rejects duplicate tables/keys and
-# malformed syntax before containerd is restarted.
-parsed = tomllib.loads(text)
+if len(version_matches) != 1:
+    raise SystemExit(
+        f"Expected exactly one top-level version setting; found {len(version_matches)}."
+    )
 
-if parsed.get("version") != expected_version:
-    raise SystemExit("Generated containerd TOML version does not match expected version.")
+version_match = version_matches[0]
+text = (
+    text[:version_match.start()]
+    + f"version = {expected_version}"
+    + text[version_match.end():]
+)
 
-# Verify the requested option exists at the expected semantic table path.
-cursor = parsed
-for component in expected_parts:
-    if component not in cursor:
-        raise SystemExit(f"Missing expected TOML table component: {component}")
-    cursor = cursor[component]
+# Re-check the resulting file has one matching table and one true setting.
+matching_tables = [
+    match for match in header_re.finditer(text)
+    if normalize_header(match.group("header")) == expected_parts
+]
 
-if cursor.get("SystemdCgroup") is not True:
-    raise SystemExit("SystemdCgroup is not true in the expected runtime options table.")
+if len(matching_tables) != 1:
+    raise SystemExit("Runtime options table is missing or duplicated after editing.")
+
+table = matching_tables[0]
+next_table = header_re.search(text, table.end())
+table_end = next_table.start() if next_table else len(text)
+body = text[table.end():table_end]
+
+settings = re.findall(
+    r"(?m)^[ \t]*SystemdCgroup[ \t]*=[ \t]*(true|false)[ \t]*(?:#.*)?$",
+    body,
+)
+
+if settings != ["true"]:
+    raise SystemExit(
+        f"Expected exactly one SystemdCgroup = true setting; found {settings!r}."
+    )
 
 config_path.write_text(text)
 PY
 
-    # Independent validation with the containerd binary as an additional check.
-    containerd --config "$CONTAINERD_CONFIG" config dump >/dev/null ||
-        fail "containerd rejected the generated configuration."
+    # Use containerd's own parser to validate the complete TOML configuration.
+    # This also catches duplicate TOML tables/keys before restarting the daemon.
+    containerd config dump >/dev/null ||
+        fail "containerd rejected the generated configuration. Service was not restarted."
 
     log_info "Containerd configuration syntax and runtime settings validated."
 
-    # The CRI plugin must not be disabled.
     if grep -Eq '^[[:space:]]*disabled_plugins[[:space:]]*=.*cri' "$CONTAINERD_CONFIG"; then
         fail "CRI appears in containerd disabled_plugins. Review the configuration."
     fi
