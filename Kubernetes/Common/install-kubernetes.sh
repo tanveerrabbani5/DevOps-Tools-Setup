@@ -2,6 +2,9 @@
 set -Eeuo pipefail
 
 # Shared Kubernetes package installation for all nodes.
+# Set K8S_PACKAGE_VERSION (for example v1.37.4) to pin a node to an
+# existing control-plane version. Without it, the validated docs channel
+# supplies the current stable minor channel.
 
 COMMON_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -32,7 +35,18 @@ load_documentation_validator() {
     [[ -n "${K8S_MINOR_VERSION:-}" ]] ||
         fail "Kubernetes minor version was not detected."
 
-    log_info "Target Kubernetes version channel: $K8S_MINOR_VERSION"
+    if [[ -n "${K8S_PACKAGE_VERSION:-}" ]]; then
+        [[ "$K8S_PACKAGE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+            fail "K8S_PACKAGE_VERSION must use the full semantic version format, e.g. v1.37.4."
+
+        # A worker must use the control-plane's minor channel, even when the
+        # latest documentation snapshot has moved to a newer minor release.
+        K8S_MINOR_VERSION="${K8S_PACKAGE_VERSION%.*}"
+        export K8S_MINOR_VERSION
+        log_info "Exact Kubernetes version requested: $K8S_PACKAGE_VERSION"
+    else
+        log_info "Using latest stable minor channel from documentation: $K8S_MINOR_VERSION"
+    fi
 }
 
 check_containerd() {
@@ -50,7 +64,7 @@ configure_kubernetes_repository() {
     local keyring="/etc/apt/keyrings/kubernetes-apt-keyring.gpg"
     local repository="https://pkgs.k8s.io/core:/stable:/${K8S_MINOR_VERSION}/deb/"
 
-    log_info "Configuring official Kubernetes APT repository..."
+    log_info "Configuring official Kubernetes APT repository: $repository"
 
     install -d -m 0755 /etc/apt/keyrings
 
@@ -68,30 +82,53 @@ EOF
     apt-get update
 }
 
+select_package_version() {
+    local package="$1"
+    local selected
+
+    if [[ -n "${K8S_PACKAGE_VERSION:-}" ]]; then
+        local requested_package_version="${K8S_PACKAGE_VERSION#v}"
+
+        selected="$(
+            apt-cache madison "$package" |
+                awk -v prefix="$requested_package_version" '
+                    $3 ~ ("^" prefix "(-|$)") { print $3; exit }
+                '
+        )"
+
+        [[ -n "$selected" ]] ||
+            fail "Exact package version $K8S_PACKAGE_VERSION is unavailable for $package in stable channel $K8S_MINOR_VERSION. Refusing to install a different patch version."
+    else
+        selected="$(apt-cache policy "$package" | awk '/Candidate:/ {print $2}')"
+        [[ -n "$selected" && "$selected" != "(none)" ]] ||
+            fail "No APT candidate found for $package."
+    fi
+
+    printf '%s' "$selected"
+}
+
 install_matching_packages() {
-    local kubeadm_version
-    local kubelet_version
-    local kubectl_version
+    local kubeadm_version kubelet_version kubectl_version
 
-    kubeadm_version="$(apt-cache policy kubeadm | awk '/Candidate:/ {print $2}')"
-    kubelet_version="$(apt-cache policy kubelet | awk '/Candidate:/ {print $2}')"
-    kubectl_version="$(apt-cache policy kubectl | awk '/Candidate:/ {print $2}')"
-
-    for package_version in "$kubeadm_version" "$kubelet_version" "$kubectl_version"; do
-        [[ -n "$package_version" && "$package_version" != "(none)" ]] ||
-            fail "Could not find a candidate version for all Kubernetes packages."
-    done
+    kubeadm_version="$(select_package_version kubeadm)"
+    kubelet_version="$(select_package_version kubelet)"
+    kubectl_version="$(select_package_version kubectl)"
 
     [[ "$kubeadm_version" == "$kubelet_version" &&
        "$kubeadm_version" == "$kubectl_version" ]] ||
         fail "Kubernetes package versions do not match. kubeadm=$kubeadm_version kubelet=$kubelet_version kubectl=$kubectl_version"
 
     [[ "$kubeadm_version" == "${K8S_MINOR_VERSION#v}".* ]] ||
-        fail "APT candidate $kubeadm_version does not match $K8S_MINOR_VERSION."
+        fail "APT package version $kubeadm_version does not match channel $K8S_MINOR_VERSION."
+
+    if [[ -n "${K8S_PACKAGE_VERSION:-}" &&
+          ! "$kubeadm_version" =~ ^${K8S_PACKAGE_VERSION#v}(-|$) ]]; then
+        fail "APT package $kubeadm_version does not match requested Kubernetes version $K8S_PACKAGE_VERSION."
+    fi
 
     log_info "Installing matching Kubernetes packages: $kubeadm_version"
 
-    # Release any previous package holds before an intentional reinstall.
+    # Release previous holds before an intentional package installation.
     apt-mark unhold kubeadm kubelet kubectl >/dev/null 2>&1 || true
 
     DEBIAN_FRONTEND=noninteractive apt-get install -y \
@@ -104,21 +141,21 @@ install_matching_packages() {
 
 enable_kubelet() {
     log_info "Enabling kubelet..."
-
     systemctl enable kubelet
 
-    # Kubelet may restart until kubeadm initializes or joins the node.
-    log_info "Kubelet enabled. Restarting before cluster initialization is expected."
+    # Kubelet may restart until kubeadm initializes or joins this node.
+    log_info "Kubelet enabled. Restarts before cluster initialization/join are expected."
 }
 
 verify_installation() {
-    local kubeadm_version
-    local kubelet_version
-    local kubectl_version
+    local kubeadm_version kubelet_version kubectl_version
 
     kubeadm_version="$(kubeadm version -o short)"
     kubelet_version="$(kubelet --version | awk '{print $2}')"
-    kubectl_version="$(kubectl version --client -o json | python3 -c 'import json,sys; print(json.load(sys.stdin)["clientVersion"]["gitVersion"])')"
+    kubectl_version="$(
+        kubectl version --client -o json |
+            python3 -c 'import json,sys; print(json.load(sys.stdin)["clientVersion"]["gitVersion"])'
+    )"
 
     log_info "kubeadm: $kubeadm_version"
     log_info "kubelet: $kubelet_version"
@@ -127,6 +164,11 @@ verify_installation() {
     for version in "$kubeadm_version" "$kubelet_version" "$kubectl_version"; do
         [[ "$version" == "$K8S_MINOR_VERSION".* ]] ||
             fail "Installed version $version does not match $K8S_MINOR_VERSION."
+
+        if [[ -n "${K8S_PACKAGE_VERSION:-}" &&
+              "$version" != "$K8S_PACKAGE_VERSION" ]]; then
+            fail "Installed version $version does not exactly match requested $K8S_PACKAGE_VERSION."
+        fi
     done
 
     log_info "Kubernetes package installation completed successfully."
