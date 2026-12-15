@@ -1,52 +1,49 @@
-# Kubernetes – Installation & Setup Guide
 
-A reusable Kubernetes installation script for Ubuntu Linux servers running on AWS EC2.
+# Kubernetes Cluster Setup Using Kubeadm
 
-## 1. Overview
+Automated installation of a Kubernetes cluster on Ubuntu EC2 instances using containerd, kubeadm, kubelet, kubectl, and Flannel CNI.
 
-This directory contains the Kubernetes installation script and related documentation monitoring resources.
+## Architecture
 
-The installation script automates the preparation of Ubuntu servers for Kubernetes using kubeadm. It configures the required kernel modules, networking parameters, container runtime, and Kubernetes package repository before installing Kubernetes components.
+```text
+                  Kubernetes Cluster
+                          |
+             +------------+------------+
+             |                         |
+       Control Plane                Worker Node
+       Ubuntu EC2                   Ubuntu EC2
+             |                         |
+       Control-Plane/             Worker-Node/
+         install.sh                 install.sh
+             |                         |
+             +------------+------------+
+                          |
+                    Common Scripts
+                          |
+             +------------+------------+
+             |            |            |
+        prerequisites  containerd  install-kubernetes
+             |            |            |
+             +------------+------------+
+                          |
+                     Flannel CNI
+```
 
-### Features
-
-- Supports compatible Ubuntu versions.
-- Automatically detects the Ubuntu operating system.
-- Disables swap.
-- Configures required kernel modules.
-- Configures Kubernetes networking prerequisites.
-- Installs and configures containerd.
-- Configures the official Kubernetes APT repository.
-- Installs kubelet, kubeadm, and kubectl.
-- Holds Kubernetes packages to prevent unintended automatic upgrades.
-- Supports preparation of both control-plane and worker nodes.
-
-## 2. Requirements
-
-- An AWS EC2 instance running Ubuntu Linux.
-- An internet connection.
-- `sudo` privileges.
-- A compatible Ubuntu APT repository.
-- `systemd` service management.
-- Sufficient CPU, memory, and storage resources for Kubernetes.
-
-## 3. Supported Environment
-
-The script is designed for compatible Ubuntu versions rather than a single fixed release.
-
-| Environment | Status |
-|---|---|
-| Ubuntu 22.04 | Depends on package availability |
-| Ubuntu 24.04 | Depends on package availability |
-| Ubuntu 26.04 | Requires compatibility testing |
-| Other Ubuntu versions | Depends on compatibility |
-
-**Note:** Compatibility depends on the availability of required container runtime and Kubernetes packages.
-
-## 4. Repository Structure
+## Repository Structure
 
 ```text
 Kubernetes/
+├── Control-Plane/
+│   └── install.sh
+├── Worker-Node/
+│   └── install.sh
+├── Common/
+│   ├── prerequisites.sh
+│   ├── configure-containerd.sh
+│   ├── install-kubernetes.sh
+│   └── documentation-validator.sh
+├── networking/
+│   └── flannel.sh
 ├── Kubeadm/
 │   └── install.sh
 ├── monitoring/
@@ -56,240 +53,168 @@ Kubernetes/
 └── README.md
 ```
 
-## 5. Kubernetes Installation
+## Prerequisites
 
-### Step 1: Clone the repository
+- Ubuntu EC2 instances.
+- Minimum 2 CPU cores.
+- Minimum 2 GB RAM.
+- Internet connectivity.
+- SSH access to both instances.
+- Compatible security group rules between cluster nodes.
+
+Recommended lab topology:
+
+| Component | Instance |
+|---|---|
+| Control Plane | Ubuntu EC2 |
+| Worker Node | Ubuntu EC2 |
+| Container Runtime | containerd |
+| Cluster Management | kubeadm |
+| Networking | Flannel CNI |
+
+## AWS Security Group Requirements
+
+Configure communication between the control-plane and worker nodes.
+
+| Port | Protocol | Purpose |
+|---|---|---|
+| 6443 | TCP | Kubernetes API server |
+| 2379-2380 | TCP | etcd client and peer communication |
+| 10250 | TCP | Kubelet API |
+| 10257 | TCP | kube-controller-manager |
+| 10259 | TCP | kube-scheduler |
+| 8472 | UDP | Flannel VXLAN |
+
+Restrict cluster communication to trusted cluster-node security groups. Do not expose these ports to the public internet.
+
+For a single-control-plane lab, etcd and controller-manager ports should not be opened publicly.
+
+## Installation
+
+### 1. Clone the repository
+
+Run on each EC2 instance:
 
 ```bash
 git clone https://github.com/tanveerrabbani5/DevOps-Tools-Setup.git
-```
 
-### Step 2: Navigate to the repository
-
-```bash
 cd DevOps-Tools-Setup
 ```
 
-### Step 3: Run the installation script
+### 2. Install the Control Plane
 
-Execute the following single command:
-
-```bash
-sudo ./Kubernetes/Kubeadm/install.sh
-```
-
-The script automatically performs the following tasks:
-
-1. Detects the Ubuntu operating system.
-2. Disables swap.
-3. Configures required kernel modules.
-4. Configures Kubernetes networking parameters.
-5. Updates APT package information.
-6. Installs required dependencies.
-7. Installs and configures containerd.
-8. Configures the official Kubernetes package repository.
-9. Installs kubelet, kubeadm, and kubectl.
-10. Holds Kubernetes packages to prevent unintended automatic upgrades.
-11. Enables the required system services.
-
-## 6. Verify Kubernetes Installation
-
-Check kubelet status:
+On the control-plane EC2 instance:
 
 ```bash
-sudo systemctl status kubelet
+sudo ./Kubernetes/Control-Plane/install.sh
 ```
 
-Check containerd status:
+The installer performs:
+
+1. Documentation validation.
+2. Ubuntu prerequisite configuration.
+3. Swap disablement.
+4. Kernel module configuration.
+5. Containerd installation and configuration.
+6. Kubernetes package installation.
+7. Kubernetes control-plane initialization.
+8. kubectl configuration.
+9. Flannel CNI installation.
+10. Node and system pod verification.
+11. Worker join command generation.
+
+The installer displays a temporary worker join command after successful installation.
+
+### 3. Install the Worker Node
+
+On the worker EC2 instance:
 
 ```bash
-sudo systemctl status containerd
+sudo ./Kubernetes/Worker-Node/install.sh
 ```
 
-Check Kubernetes component versions:
+The installer performs:
+
+1. Ubuntu prerequisite configuration.
+2. Containerd installation and configuration.
+3. Kubernetes package installation.
+4. Kubernetes version compatibility check.
+5. Secure worker join detail collection.
+6. Kubernetes worker-node registration.
+7. Kubelet verification.
+
+Enter the control-plane version, endpoint, bootstrap token, and CA certificate hash when prompted.
+
+Never commit the join token to GitHub.
+
+### 4. Verify the Cluster
+
+Run on the control-plane instance:
 
 ```bash
-kubeadm version
-kubectl version --client
-kubelet --version
+kubectl get nodes -o wide
 ```
 
-Check containerd version:
+Check all pods:
 
 ```bash
-containerd --version
+kubectl get pods -A
 ```
 
-**Note:** Before cluster initialization or joining, kubelet may restart or report that it is waiting for cluster configuration. This is expected during initial node preparation.
-
-## 7. Kubernetes Cluster Configuration
-
-The installation script prepares the server. Cluster initialization and node joining are separate operations.
-
-### Control-plane node
-
-Initialize the Kubernetes control plane:
+Check Flannel:
 
 ```bash
-sudo kubeadm init
+kubectl get pods -n kube-flannel
 ```
 
-Configure kubectl access for the current user using the instructions printed by `kubeadm init`.
-
-### Worker nodes
-
-After initializing the control plane, generate a join command:
+Check cluster information:
 
 ```bash
-kubeadm token create --print-join-command
+kubectl cluster-info
 ```
 
-Run the generated command on each worker node with `sudo`.
+## Shared Scripts
 
-**Important:** Use the actual join command generated by your control-plane node. Do not reuse an expired token.
+| Script | Responsibility |
+|---|---|
+| prerequisites.sh | Ubuntu and kernel preparation |
+| configure-containerd.sh | Container runtime configuration |
+| install-kubernetes.sh | Kubernetes package installation |
+| documentation-validator.sh | Documentation report and version validation |
+| flannel.sh | Flannel CNI installation |
 
-## 8. Kubernetes Service Management
+## Documentation Monitoring
 
-Start containerd:
+The monitoring system checks official Kubernetes documentation and maintains snapshots and dated reports.
+
+Run:
 
 ```bash
-sudo systemctl start containerd
+python3 Kubernetes/monitoring/check-kubernetes-docs.py
 ```
 
-Restart containerd:
+The installation scripts validate the generated documentation report before proceeding.
 
-```bash
-sudo systemctl restart containerd
-```
+## Important Notes
 
-Check containerd status:
+- Use fresh Ubuntu instances for initial installation.
+- Run the installer with sudo.
+- Keep the control-plane and worker Kubernetes minor versions compatible.
+- The control-plane installer is configured for a single-node lab and removes the control-plane scheduling taint.
+- The worker node does not need the administrator kubeconfig.
+- Protect the Kubernetes administrator configuration and bootstrap tokens.
+- The generated worker token expires after 24 hours.
+- The existing `Kubeadm/install.sh` is retained as a legacy installer; use the separate role-specific installers above.
 
-```bash
-sudo systemctl status containerd
-```
+## Official Documentation
 
-Start kubelet:
+- Kubernetes: https://kubernetes.io/docs/
+- Kubeadm: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/
+- Containerd: https://containerd.io/docs/
+- Flannel: https://github.com/flannel-io/flannel
 
-```bash
-sudo systemctl start kubelet
-```
+## Author
 
-Restart kubelet:
+Tanveer Rabbani
 
-```bash
-sudo systemctl restart kubelet
-```
-
-Check kubelet status:
-
-```bash
-sudo systemctl status kubelet
-```
-
-View kubelet logs:
-
-```bash
-sudo journalctl -u kubelet -f
-```
-
-## 9. Troubleshooting
-
-### Swap is enabled
-
-Check swap:
-
-```bash
-swapon --show
-```
-
-Disable swap temporarily:
-
-```bash
-sudo swapoff -a
-```
-
-### Containerd service is not running
-
-```bash
-sudo systemctl status containerd
-```
-
-Check detailed logs:
-
-```bash
-sudo journalctl -u containerd -n 100 --no-pager
-```
-
-### Kubelet service is not running
-
-```bash
-sudo systemctl status kubelet
-```
-
-Check detailed logs:
-
-```bash
-sudo journalctl -u kubelet -n 100 --no-pager
-```
-
-### Kubernetes components are not found
-
-Check installed packages:
-
-```bash
-dpkg -l | grep -E 'kubelet|kubeadm|kubectl'
-```
-
-Check package hold status:
-
-```bash
-apt-mark showhold
-```
-
-### Container runtime issues
-
-Check the containerd configuration:
-
-```bash
-sudo containerd config dump
-```
-
-Verify that the container runtime is configured with the systemd cgroup driver.
-
-## 10. Kubernetes Documentation
-
-Official Kubernetes resources:
-
-- [Kubernetes Official Website](https://kubernetes.io/)
-- [Kubeadm Installation Guide](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/)
-- [Container Runtime Configuration](https://kubernetes.io/docs/setup/production-environment/container-runtimes/)
-- [Creating a Cluster with Kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)
-- [Kubernetes Releases](https://kubernetes.io/releases/)
-
-## 11. Documentation Monitoring
-
-The `monitoring/` directory contains a Python script that checks selected official Kubernetes documentation pages.
-
-The monitoring workflow can:
-- Retrieve official Kubernetes documentation.
-- Compare the latest content with saved snapshots.
-- Detect documentation changes using SHA-256 hashes.
-- Generate Markdown change reports.
-- Run automatically through GitHub Actions.
-
-See the monitoring script and `.github/workflows/kubernetes-daily-check.yml` for implementation details.
-
----
-
-**Project:** DevOps-Tools-Setup  
-**Component:** Kubernetes Kubeadm  
-**Installation method:** Automated Bash Script  
-**Platform:** Ubuntu Linux / AWS EC2
-
----
-
-## 👨‍💻 Author
-
-Hi, I'm Tanveer Rabbani A. I created this Kubernetes installation script to simplify Kubernetes node preparation and setup across compatible Ubuntu versions.
-
-**GitHub:** [tanveerrabbani5](https://github.com/tanveerrabbani5)
+GitHub: https://github.com/tanveerrabbani5
