@@ -3,247 +3,117 @@
 
 set -Eeuo pipefail
 
-# ============================================================
-# Jenkins LTS Installation Automation
-# Project      : DevOps Tool Setup
-# OS           : Ubuntu 24.04 LTS
-# Environment  : AWS EC2
-# Java         : OpenJDK 21
-# Release      : Jenkins LTS
-# Documentation: https://www.jenkins.io/doc/book/installing/linux/
-# ============================================================
+# Jenkins LTS installer for Ubuntu
 
-# -------------------- Configuration -------------------------
-
-readonly JENKINS_REPO="https://pkg.jenkins.io/debian-stable"
-readonly JENKINS_KEY_URL="${JENKINS_REPO}/jenkins.io-2026.key"
-
-readonly KEYRING="/etc/apt/keyrings/jenkins-keyring.asc"
-readonly REPO_FILE="/etc/apt/sources.list.d/jenkins.list"
-
-readonly EXPECTED_FINGERPRINT="5E386EADB55F01504CAE8BCF7198F4B714ABFC68"
-
-# -------------------- Logging -------------------------------
+GREEN='\033[0;32m'
+RED='\033[0;31m'
+NC='\033[0m'
 
 log() {
-    echo -e "\n[INFO] $1"
-}
-
-success() {
-    echo -e "\n[SUCCESS] $1"
+    echo -e "${GREEN}[INFO]${NC} $1"
 }
 
 error() {
-    echo -e "\n[ERROR] $1" >&2
+    echo -e "${RED}[ERROR]${NC} $1" >&2
     exit 1
 }
 
-# -------------------- Error Handling ------------------------
-
-trap 'error "Installation failed at line $LINENO. Check the error above."' ERR
-
-# -------------------- 1. Root Privileges --------------------
-
-if [[ "${EUID}" -ne 0 ]]; then
-    error "Please execute using sudo."
+# Check root permission
+if [[ "$EUID" -ne 0 ]]; then
+    error "Run this script with sudo."
 fi
 
-# -------------------- 2. OS Detection -----------------------
-
-log "Checking operating system..."
-
-if [[ ! -f /etc/os-release ]]; then
-    error "Cannot identify operating system."
-fi
-
+# Detect operating system
 source /etc/os-release
 
-if [[ "${ID}" != "ubuntu" || "${VERSION_ID}" != "24.04" ]]; then
-    error "Only Ubuntu 24.04 LTS is supported by this script."
+if [[ "${ID:-}" != "ubuntu" ]]; then
+    error "This installer supports Ubuntu Linux only."
 fi
 
-success "Ubuntu 24.04 LTS detected."
-
-# -------------------- 3. Existing Installation Check --------
-
-if dpkg-query -W -f='${db:Status-Status}' jenkins 2>/dev/null \
-    | grep -qx "installed"; then
-
-    log "Jenkins is already installed."
-
-    dpkg-query -W -f='Installed version: ${Version}\n' jenkins
-
-    log "No changes made to the existing Jenkins installation."
-    exit 0
+if ! command -v systemctl >/dev/null 2>&1; then
+    error "systemd is required to manage Jenkins."
 fi
 
-# -------------------- 4. Update APT -------------------------
-
-log "Updating Ubuntu package indexes..."
+log "Detected Ubuntu ${VERSION_ID:-unknown}"
+log "Updating package lists..."
 
 apt-get update
 
-# -------------------- 5. Install Dependencies ---------------
+# Install required tools
+apt-get install -y ca-certificates curl gnupg fontconfig
 
-log "Installing Java 21 and required dependencies..."
+# Select an available supported Java version
+JAVA_PACKAGE=""
 
-export DEBIAN_FRONTEND=noninteractive
+for package in openjdk-21-jre openjdk-25-jre; do
+    candidate=$(apt-cache policy "$package" |
+        awk '/Candidate:/ {print $2; exit}')
 
-apt-get install -y \
-    ca-certificates \
-    curl \
-    fontconfig \
-    gnupg \
-    openjdk-21-jre
+    if [[ -n "$candidate" && "$candidate" != "(none)" ]]; then
+        JAVA_PACKAGE="$package"
+        break
+    fi
+done
 
-unset DEBIAN_FRONTEND
-
-# -------------------- 6. Verify Java ------------------------
-
-log "Verifying Java installation..."
-
-if ! java -version 2>&1 | grep -q '"21'; then
-    error "Java 21 verification failed."
+if [[ -z "$JAVA_PACKAGE" ]]; then
+    error "Java 21 or Java 25 is unavailable in this Ubuntu version's configured repositories."
 fi
+
+log "Installing $JAVA_PACKAGE..."
+apt-get install -y "$JAVA_PACKAGE"
 
 java -version
 
-success "Java 21 installed successfully."
+# Configure official Jenkins LTS repository
+KEYRING="/etc/apt/keyrings/jenkins-keyring.asc"
+KEY_TEMP=$(mktemp)
 
-# -------------------- 7. Prepare APT Keyring ---------------
+trap 'rm -f "$KEY_TEMP"' EXIT
 
-log "Preparing Jenkins repository keyring..."
+log "Downloading Jenkins signing key..."
 
-install -d -m 0755 /etc/apt/keyrings
+curl -fsSL \
+    https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key \
+    -o "$KEY_TEMP"
 
-TEMP_KEY="$(mktemp)"
+# Verify Jenkins signing key fingerprint
+EXPECTED_FINGERPRINT="5E386EADB55F01504CAE8BCF7198F4B714ABFC68"
 
-cleanup() {
-    rm -f "${TEMP_KEY}"
-}
+ACTUAL_FINGERPRINT=$(gpg --show-keys --with-colons "$KEY_TEMP" |
+    awk -F: '$1 == "fpr" {print $10; exit}')
 
-trap cleanup EXIT
-
-# -------------------- 8. Download Signing Key ---------------
-
-log "Downloading official Jenkins LTS signing key..."
-
-curl -fsSL --retry 3 \
-    "${JENKINS_KEY_URL}" \
-    -o "${TEMP_KEY}"
-
-# -------------------- 9. Verify Signing Key -----------------
-
-log "Verifying Jenkins signing-key fingerprint..."
-
-ACTUAL_FINGERPRINT="$(
-    gpg --show-keys --with-colons "${TEMP_KEY}" |
-    awk -F: '$1 == "fpr" { print $10; exit }'
-)"
-
-if [[ "${ACTUAL_FINGERPRINT}" != "${EXPECTED_FINGERPRINT}" ]]; then
-    error "Jenkins signing-key fingerprint does not match."
+if [[ "$ACTUAL_FINGERPRINT" != "$EXPECTED_FINGERPRINT" ]]; then
+    error "Jenkins signing key verification failed."
 fi
 
-install -m 0644 "${TEMP_KEY}" "${KEYRING}"
+install -d -m 0755 /etc/apt/keyrings
+install -m 0644 "$KEY_TEMP" "$KEYRING"
 
-success "Jenkins signing key verified successfully."
+echo "deb [signed-by=$KEYRING] https://pkg.jenkins.io/debian-stable binary/" \
+    > /etc/apt/sources.list.d/jenkins.list
 
-# -------------------- 10. Configure LTS Repository ----------
-
-log "Configuring Jenkins LTS repository..."
-
-printf 'deb [signed-by=%s] %s binary/\n' \
-    "${KEYRING}" "${JENKINS_REPO}" \
-    > "${REPO_FILE}"
-
-# -------------------- 11. Refresh Package Index -------------
-
-log "Refreshing package indexes..."
+# Install Jenkins LTS
+log "Updating Jenkins repository..."
 
 apt-get update
 
-# -------------------- 12. Install Jenkins -------------------
-
-log "Checking Jenkins package availability..."
-
-JENKINS_VERSION="$(
-    apt-cache policy jenkins |
-    awk '/Candidate:/ { print $2 }'
-)"
-
-if [[ -z "${JENKINS_VERSION}" || "${JENKINS_VERSION}" == "(none)" ]]; then
-    error "No Jenkins LTS package is available."
-fi
-
-log "Installing Jenkins LTS version: ${JENKINS_VERSION}"
-
-export DEBIAN_FRONTEND=noninteractive
+log "Installing Jenkins LTS..."
 
 apt-get install -y jenkins
 
-unset DEBIAN_FRONTEND
+# Start Jenkins
+log "Starting Jenkins service..."
 
-# -------------------- 13. Enable Jenkins Service ------------
+systemctl enable --now jenkins
 
-log "Enabling Jenkins systemd service..."
-
-systemctl enable jenkins
-
-# -------------------- 14. Start Jenkins ---------------------
-
-log "Starting Jenkins..."
-
-systemctl start jenkins
-
-# -------------------- 15. Verify Jenkins --------------------
-
-log "Checking Jenkins service status..."
-
-if ! systemctl is-active --quiet jenkins; then
-    systemctl status jenkins --no-pager || true
-    journalctl -u jenkins -n 50 --no-pager || true
-
-    error "Jenkins service failed to start."
+# Verify installation
+if systemctl is-active --quiet jenkins; then
+    echo
+    echo -e "${GREEN}Jenkins installed successfully!${NC}"
+    echo "Jenkins URL: http://YOUR_EC2_PUBLIC_IP:8080"
+    echo
+    echo "Initial administrator password:"
+    echo "sudo cat /var/lib/jenkins/secrets/initialAdminPassword"
+else
+    error "Jenkins installation completed, but the service is not running. Check: journalctl -u jenkins"
 fi
-
-INSTALLED_VERSION="$(
-    dpkg-query -W -f='${Version}' jenkins
-)"
-
-JAVA_VERSION="$(
-    java -version 2>&1 | head -n 1
-)"
-
-# -------------------- 16. Installation Summary --------------
-
-echo
-echo "============================================================"
-echo "          JENKINS LTS INSTALLATION COMPLETED"
-echo "============================================================"
-
-echo "Operating System : Ubuntu ${VERSION_ID}"
-echo "Java Version     : ${JAVA_VERSION}"
-echo "Jenkins Version  : ${INSTALLED_VERSION}"
-echo "Service Status   : $(systemctl is-active jenkins)"
-echo "Service Enabled  : $(systemctl is-enabled jenkins)"
-echo "Default Port     : 8080"
-
-echo "============================================================"
-
-echo
-echo "Initial Administrator Password:"
-echo "sudo cat /var/lib/jenkins/secrets/initialAdminPassword"
-
-echo
-echo "Jenkins URL:"
-echo "http://YOUR_EC2_PUBLIC_IP:8080"
-
-echo
-echo "IMPORTANT:"
-echo "Configure EC2 Security Group TCP 8080."
-echo "Restrict inbound access to your trusted IP."
-echo "Do not expose Jenkins publicly without proper security."
-
-echo
-success "Jenkins LTS installation completed successfully!"
