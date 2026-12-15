@@ -92,7 +92,7 @@ select_package_version() {
         selected="$(
             apt-cache madison "$package" |
                 awk -v prefix="$requested_package_version" '
-                    $3 ~ ("^" prefix "(-|$)") { print $3; exit }
+                    index($3, prefix "-") == 1 || $3 == prefix { print $3; exit }
                 '
         )"
 
