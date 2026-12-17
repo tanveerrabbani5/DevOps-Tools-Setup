@@ -8,11 +8,11 @@ Partners
 Community
 Versions
 Release Information
+v1.38
 v1.37
 v1.36
 v1.35
 v1.34
-v1.33
 English
 বাংলা (Bengali)
 中文 (Chinese)
@@ -63,7 +63,7 @@ Create child page
 Create an issue
 Print entire section
 Release History
-The Kubernetes project maintains release branches for the most recent three minor releases (1.37, 1.36, 1.35). Kubernetes 1.19 and newer receive
+The Kubernetes project maintains release branches for the most recent three minor releases (1.38, 1.37, 1.36). Kubernetes 1.19 and newer receive
 approximately 1 year of patch support
 . Kubernetes 1.18 and older received approximately 9 months of patch support.
 Kubernetes versions are expressed as
@@ -81,6 +81,20 @@ More information in the
 version skew policy
 document.
 Release History
+1.38
+Latest Release:
+1.38.0 (released:
+2026-12-16
+)
+End of Life:
+2028-02-28
+Patch Releases:
+n/a
+Complete 1.38
+Schedule
+and
+Changelog
+View release details
 1.37
 Latest Release:
 1.37.4 (released:
@@ -286,7 +300,7 @@ Upcoming Release
 Check out the
 schedule
 for the upcoming
-1.38
+1.39
 Kubernetes release!
 Note:
 This schedule link may be temporarily unavailable during early release planning phases.

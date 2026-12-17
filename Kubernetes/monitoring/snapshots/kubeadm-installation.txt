@@ -8,11 +8,11 @@ Partners
 Community
 Versions
 Release Information
+v1.38
 v1.37
 v1.36
 v1.35
 v1.34
-v1.33
 English
 中文 (Chinese)
 Français (French)
@@ -116,6 +116,7 @@ Init Containers
 Termination of Pods
 Sidecar Containers
 Ephemeral Containers
+Dynamic Containers
 Liveness, Readiness, and Startup Probes
 Disruptions
 Pod Hostname
@@ -224,6 +225,7 @@ Topology-Aware Workload Scheduling
 Pod Priority and Preemption
 Node-pressure Eviction
 API-initiated Eviction
+EvictionRequest API
 Node Declared Features
 Resource Management
 Effective Pod requests and limits
@@ -233,6 +235,7 @@ DRA API Objects
 How DRA Works
 Observability of Dynamic Resources
 DRA Features
+Device Capacity Sharing and Partitioning
 Device Taints and Tolerations
 Pod-level resource managers
 Cluster Administration
@@ -252,6 +255,7 @@ System Logs
 Traces For Kubernetes System Components
 Proxies in Kubernetes
 API Priority and Fairness
+Weighted Load Balancing for kube-apiserver
 Installing Addons
 Coordinated Leader Election
 Windows in Kubernetes
@@ -322,6 +326,7 @@ Developing Cloud Controller Manager
 Enable Or Disable A Kubernetes API
 Encrypting Confidential Data at Rest
 Decrypt Confidential Data that is Already Encrypted at Rest
+Compressing API Data at Rest
 Guaranteed Scheduling For Critical Add-On Pods
 IP Masquerade Agent User Guide
 Limit Storage Consumption
@@ -352,11 +357,14 @@ Assign Pod-level CPU and memory resources
 Configure GMSA for Windows Pods and containers
 Resize CPU and Memory Resources assigned to Containers
 Resize CPU and Memory Resources assigned to Pods
+Add and Remove Containers in a Running Pod
+Resize CPU Resources of Pods with Exclusive CPUs
 Configure RunAsUserName for Windows pods and containers
 Create a Windows HostProcess Pod
 Configure Quality of Service for Pods
 Assign Extended Resources to a Container
 Configure a Pod to Use a Volume for Storage
+Assign a PID Limit to a Pod
 Configure a Pod to Use a Projected Volume for Storage
 Configure a Security Context for a Pod or Container
 Configure Service Accounts for Pods
@@ -372,6 +380,7 @@ Use a User Namespace With a Pod
 Use an Image Volume With a Pod
 Set Permissions on an emptyDir Volume
 Set Bind Mount Options on Volume Mounts
+Dynamically Add and Remove Ephemeral Volumes
 Create static Pods
 Translate a Docker Compose File to Kubernetes Resources
 Enforce Pod Security Standards by Configuring the Built-in Admission Controller
@@ -476,6 +485,7 @@ Adding entries to Pod /etc/hosts with HostAliases
 Extend Service IP Ranges
 Kubernetes Default ServiceCIDR Reconfiguration
 Validate IPv4/IPv6 dual-stack
+Configure kubectl with a kuberc file
 Extend kubectl with plugins
 Manage HugePages
 Schedule GPUs
@@ -940,11 +950,11 @@ kubeadm
 toolbox. For information on how to create a cluster with kubeadm once you have performed this installation process, see the
 Creating a cluster with kubeadm
 page.
-This installation guide is for Kubernetes v1.37. If you want to use a different Kubernetes version, please refer to the following pages instead:
+This installation guide is for Kubernetes v1.38. If you want to use a different Kubernetes version, please refer to the following pages instead:
+Installing kubeadm (Kubernetes v1.37)
 Installing kubeadm (Kubernetes v1.36)
 Installing kubeadm (Kubernetes v1.35)
 Installing kubeadm (Kubernetes v1.34)
-Installing kubeadm (Kubernetes v1.33)
 Before you begin
 A compatible Linux host. The Kubernetes project provides generic instructions for Linux distributions based on Debian and Red Hat, and those distributions without a package manager.
 2 GB or more of RAM per machine (any less will leave little room for your apps).
@@ -1132,11 +1142,11 @@ pkgs.k8s.io
 is strongly recommended and required in order to install Kubernetes versions released after September 13, 2023.
 The deprecated legacy repositories, and their contents, might be removed at any time in the future and without a further notice period. The new package repositories provide downloads for Kubernetes versions starting with v1.24.0.
 Note:
-There's a dedicated package repository for each Kubernetes minor version. If you want to install a minor version other than v1.37, please see the installation guide for your desired minor version.
+There's a dedicated package repository for each Kubernetes minor version. If you want to install a minor version other than v1.38, please see the installation guide for your desired minor version.
 Debian-based distributions
 Red Hat-based distributions
 Without a package manager
-These instructions are for Kubernetes v1.37.
+These instructions are for Kubernetes v1.38.
 Update the
 apt
 package index and install packages needed to use the Kubernetes
@@ -1148,7 +1158,7 @@ sudo apt-get install -y apt-transport-https ca-certificates curl gpg
 Download the public signing key for the Kubernetes package repositories. The same signing key is used for all repositories so you can disregard the version in the URL:
 # If the directory `/etc/apt/keyrings` does not exist, it should be created before the curl command, read the note below.
 # sudo mkdir -p -m 755 /etc/apt/keyrings
-curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.38/deb/Release.key
 |
 sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
 Note:
@@ -1157,10 +1167,10 @@ In releases older than Debian 12 and Ubuntu 22.04, directory
 does not exist by default, and it should be created before the curl command.
 Add the appropriate Kubernetes
 apt
-repository. Please note that this repository have packages only for Kubernetes 1.37; for other Kubernetes minor versions, you need to change the Kubernetes minor version in the URL to match your desired minor version (you should also check that you are reading the documentation for the version of Kubernetes that you plan to install).
+repository. Please note that this repository have packages only for Kubernetes 1.38; for other Kubernetes minor versions, you need to change the Kubernetes minor version in the URL to match your desired minor version (you should also check that you are reading the documentation for the version of Kubernetes that you plan to install).
 # This overwrites any existing configuration in /etc/apt/sources.list.d/kubernetes.list
 echo
-'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /'
+'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.38/deb/ /'
 |
 sudo tee /etc/apt/sources.list.d/kubernetes.list
 Update the
@@ -1176,7 +1186,7 @@ enable
 Set SELinux to
 permissive
 mode:
-These instructions are for Kubernetes 1.37.
+These instructions are for Kubernetes 1.38.
 # Set SELinux in permissive mode (effectively disabling it)
 sudo setenforce
 0
@@ -1196,16 +1206,16 @@ repository. The
 exclude
 parameter in the repository definition ensures that the packages related to Kubernetes are not upgraded upon running a normal
 dnf update
-as there's a special procedure that must be followed for upgrading Kubernetes. Please note that this repository has packages only for Kubernetes 1.37; for other Kubernetes minor versions, you need to change the Kubernetes minor version in the URL to match your desired minor version (you should also check that you are reading the documentation for the version of Kubernetes that you plan to install).
+as there's a special procedure that must be followed for upgrading Kubernetes. Please note that this repository has packages only for Kubernetes 1.38; for other Kubernetes minor versions, you need to change the Kubernetes minor version in the URL to match your desired minor version (you should also check that you are reading the documentation for the version of Kubernetes that you plan to install).
 # This overwrites any existing configuration in /etc/yum.repos.d/kubernetes.repo
 cat
 <<EOF | sudo tee /etc/yum.repos.d/kubernetes.repo
 [kubernetes]
 name=Kubernetes
-baseurl=https://pkgs.k8s.io/core:/stable:/v1.37/rpm/
+baseurl=https://pkgs.k8s.io/core:/stable:/v1.38/rpm/
 enabled=1
 gpgcheck=1
-gpgkey=https://pkgs.k8s.io/core:/stable:/v1.37/rpm/repodata/repomd.xml.key
+gpgkey=https://pkgs.k8s.io/core:/stable:/v1.38/rpm/repodata/repomd.xml.key
 exclude=kubelet kubeadm kubectl cri-tools kubernetes-cni
 EOF
 Install kubelet, kubeadm and kubectl:

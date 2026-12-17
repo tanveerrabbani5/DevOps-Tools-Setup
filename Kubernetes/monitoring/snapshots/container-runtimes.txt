@@ -8,11 +8,11 @@ Partners
 Community
 Versions
 Release Information
+v1.38
 v1.37
 v1.36
 v1.35
 v1.34
-v1.33
 English
 中文 (Chinese)
 Français (French)
@@ -116,6 +116,7 @@ Init Containers
 Termination of Pods
 Sidecar Containers
 Ephemeral Containers
+Dynamic Containers
 Liveness, Readiness, and Startup Probes
 Disruptions
 Pod Hostname
@@ -224,6 +225,7 @@ Topology-Aware Workload Scheduling
 Pod Priority and Preemption
 Node-pressure Eviction
 API-initiated Eviction
+EvictionRequest API
 Node Declared Features
 Resource Management
 Effective Pod requests and limits
@@ -233,6 +235,7 @@ DRA API Objects
 How DRA Works
 Observability of Dynamic Resources
 DRA Features
+Device Capacity Sharing and Partitioning
 Device Taints and Tolerations
 Pod-level resource managers
 Cluster Administration
@@ -252,6 +255,7 @@ System Logs
 Traces For Kubernetes System Components
 Proxies in Kubernetes
 API Priority and Fairness
+Weighted Load Balancing for kube-apiserver
 Installing Addons
 Coordinated Leader Election
 Windows in Kubernetes
@@ -322,6 +326,7 @@ Developing Cloud Controller Manager
 Enable Or Disable A Kubernetes API
 Encrypting Confidential Data at Rest
 Decrypt Confidential Data that is Already Encrypted at Rest
+Compressing API Data at Rest
 Guaranteed Scheduling For Critical Add-On Pods
 IP Masquerade Agent User Guide
 Limit Storage Consumption
@@ -352,11 +357,14 @@ Assign Pod-level CPU and memory resources
 Configure GMSA for Windows Pods and containers
 Resize CPU and Memory Resources assigned to Containers
 Resize CPU and Memory Resources assigned to Pods
+Add and Remove Containers in a Running Pod
+Resize CPU Resources of Pods with Exclusive CPUs
 Configure RunAsUserName for Windows pods and containers
 Create a Windows HostProcess Pod
 Configure Quality of Service for Pods
 Assign Extended Resources to a Container
 Configure a Pod to Use a Volume for Storage
+Assign a PID Limit to a Pod
 Configure a Pod to Use a Projected Volume for Storage
 Configure a Security Context for a Pod or Container
 Configure Service Accounts for Pods
@@ -372,6 +380,7 @@ Use a User Namespace With a Pod
 Use an Image Volume With a Pod
 Set Permissions on an emptyDir Volume
 Set Bind Mount Options on Volume Mounts
+Dynamically Add and Remove Ephemeral Volumes
 Create static Pods
 Translate a Docker Compose File to Kubernetes Resources
 Enforce Pod Security Standards by Configuring the Built-in Admission Controller
@@ -476,6 +485,7 @@ Adding entries to Pod /etc/hosts with HostAliases
 Extend Service IP Ranges
 Kubernetes Default ServiceCIDR Reconfiguration
 Validate IPv4/IPv6 dual-stack
+Configure kubectl with a kuberc file
 Extend kubectl with plugins
 Manage HugePages
 Schedule GPUs
@@ -943,7 +953,7 @@ for further details.
 You need to install a
 container runtime
 into each node in the cluster so that Pods can run there. This page outlines what is involved and describes related tasks for setting up nodes.
-Kubernetes 1.37 requires that you use a runtime that conforms with the
+Kubernetes 1.38 requires that you use a runtime that conforms with the
 Container Runtime Interface
 (CRI).
 See
@@ -964,7 +974,7 @@ Check whether Dockershim removal affects you
 to understand how this removal might affect you. To learn about migrating from using dockershim, see
 Migrating from dockershim
 .
-If you are running a version of Kubernetes other than v1.37, check the documentation for that version.
+If you are running a version of Kubernetes other than v1.38, check the documentation for that version.
 Install and configure prerequisites
 Network configuration
 By default, the Linux kernel does not allow IPv4 packets to be routed between interfaces. Most Kubernetes cluster networking implementations will change this setting (if needed), but some might expect the administrator to do it for them. (Some might also expect other sysctl parameters to be set, kernel modules to be loaded, etc; consult the documentation for your specific network implementation.)

@@ -8,11 +8,11 @@ Partners
 Community
 Versions
 Release Information
+v1.38
 v1.37
 v1.36
 v1.35
 v1.34
-v1.33
 English
 中文 (Chinese)
 Français (French)
@@ -116,6 +116,7 @@ Init Containers
 Termination of Pods
 Sidecar Containers
 Ephemeral Containers
+Dynamic Containers
 Liveness, Readiness, and Startup Probes
 Disruptions
 Pod Hostname
@@ -224,6 +225,7 @@ Topology-Aware Workload Scheduling
 Pod Priority and Preemption
 Node-pressure Eviction
 API-initiated Eviction
+EvictionRequest API
 Node Declared Features
 Resource Management
 Effective Pod requests and limits
@@ -233,6 +235,7 @@ DRA API Objects
 How DRA Works
 Observability of Dynamic Resources
 DRA Features
+Device Capacity Sharing and Partitioning
 Device Taints and Tolerations
 Pod-level resource managers
 Cluster Administration
@@ -252,6 +255,7 @@ System Logs
 Traces For Kubernetes System Components
 Proxies in Kubernetes
 API Priority and Fairness
+Weighted Load Balancing for kube-apiserver
 Installing Addons
 Coordinated Leader Election
 Windows in Kubernetes
@@ -322,6 +326,7 @@ Developing Cloud Controller Manager
 Enable Or Disable A Kubernetes API
 Encrypting Confidential Data at Rest
 Decrypt Confidential Data that is Already Encrypted at Rest
+Compressing API Data at Rest
 Guaranteed Scheduling For Critical Add-On Pods
 IP Masquerade Agent User Guide
 Limit Storage Consumption
@@ -352,11 +357,14 @@ Assign Pod-level CPU and memory resources
 Configure GMSA for Windows Pods and containers
 Resize CPU and Memory Resources assigned to Containers
 Resize CPU and Memory Resources assigned to Pods
+Add and Remove Containers in a Running Pod
+Resize CPU Resources of Pods with Exclusive CPUs
 Configure RunAsUserName for Windows pods and containers
 Create a Windows HostProcess Pod
 Configure Quality of Service for Pods
 Assign Extended Resources to a Container
 Configure a Pod to Use a Volume for Storage
+Assign a PID Limit to a Pod
 Configure a Pod to Use a Projected Volume for Storage
 Configure a Security Context for a Pod or Container
 Configure Service Accounts for Pods
@@ -372,6 +380,7 @@ Use a User Namespace With a Pod
 Use an Image Volume With a Pod
 Set Permissions on an emptyDir Volume
 Set Bind Mount Options on Volume Mounts
+Dynamically Add and Remove Ephemeral Volumes
 Create static Pods
 Translate a Docker Compose File to Kubernetes Resources
 Enforce Pod Security Standards by Configuring the Built-in Admission Controller
@@ -476,6 +485,7 @@ Adding entries to Pod /etc/hosts with HostAliases
 Extend Service IP Ranges
 Kubernetes Default ServiceCIDR Reconfiguration
 Validate IPv4/IPv6 dual-stack
+Configure kubectl with a kuberc file
 Extend kubectl with plugins
 Manage HugePages
 Schedule GPUs
@@ -988,7 +998,7 @@ applies to
 kubeadm
 as well as to Kubernetes overall. Check that policy to learn about what versions of Kubernetes and
 kubeadm
-are supported. This page is written for Kubernetes v1.37.
+are supported. This page is written for Kubernetes v1.38.
 The
 kubeadm
 tool's overall feature state is General Availability (GA). Some sub-features are still under active development. The implementation of creating the cluster may change slightly as the tool evolves, but the overall implementation should be pretty stable.
@@ -1393,14 +1403,14 @@ field when using
 --config
 . This option will control the versions of kube-apiserver, kube-controller-manager, kube-scheduler and kube-proxy.
 Example:
-kubeadm is at 1.37
+kubeadm is at 1.38
 kubernetesVersion
-must be at 1.37 or 1.36
+must be at 1.38 or 1.37
 kubeadm's skew against the kubelet
 Similarly to the Kubernetes version, kubeadm can be used with a kubelet version that is the same version as kubeadm or three versions older.
 Example:
-kubeadm is at 1.37
-kubelet on the host must be at 1.37, 1.36, 1.35 or 1.34
+kubeadm is at 1.38
+kubelet on the host must be at 1.38, 1.37, 1.36 or 1.35
 kubeadm's skew against kubeadm
 There are certain limitations on how kubeadm commands can operate on existing nodes or whole clusters managed by kubeadm.
 If new nodes are joined to the cluster, the kubeadm binary used for
@@ -1415,15 +1425,15 @@ kubeadm upgrade
 Example for
 kubeadm join
 :
-kubeadm version 1.37 was used to create a cluster with
+kubeadm version 1.38 was used to create a cluster with
 kubeadm init
-Joining nodes must use a kubeadm binary that is at version 1.37
+Joining nodes must use a kubeadm binary that is at version 1.38
 Nodes that are being upgraded must use a version of kubeadm that is the same MINOR version or one MINOR version newer than the version of kubeadm used for managing the node.
 Example for
 kubeadm upgrade
 :
-kubeadm version 1.36 was used to create or upgrade the node
-The version of kubeadm used for upgrading the node must be at 1.36 or 1.37
+kubeadm version 1.37 was used to create or upgrade the node
+The version of kubeadm used for upgrading the node must be at 1.37 or 1.38
 To learn more about the version skew between the different Kubernetes component see the
 Version Skew Policy
 .
