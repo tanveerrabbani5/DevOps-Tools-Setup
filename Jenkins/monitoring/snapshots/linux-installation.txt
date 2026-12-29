@@ -239,7 +239,7 @@ dnf upgrade
 sudo
 dnf
 install
-fontconfig java-21-openjdk
+fontconfig java-25-openjdk
 sudo
 dnf
 install
@@ -262,7 +262,7 @@ dnf upgrade
 sudo
 dnf
 install
-fontconfig java-21-openjdk
+fontconfig java-25-openjdk
 sudo
 dnf
 install
