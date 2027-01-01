@@ -1515,8 +1515,8 @@ suggest an improvement
 .
 Last modified November 07, 2026 at 5:25 PM PST:
 fix: fix broken links and anchors in setup documentation (cefe5a138f)
-© 2026 The Kubernetes Authors | Documentation Distributed under
+© 2027 The Kubernetes Authors | Documentation Distributed under
 CC BY 4.0
-© 2026 Copyright © Kubernetes a Series of LF Projects, LLC. For website terms of use, trademark policy and other project policies please see
+© 2027 Copyright © Kubernetes a Series of LF Projects, LLC. For website terms of use, trademark policy and other project policies please see
 https://lfprojects.org/policies/
 ICP license: 京ICP备17074266号-3
